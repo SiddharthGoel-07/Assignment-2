@@ -6,6 +6,8 @@ A complete Node.js and Express.js backend API for Task Management with:
 - JWT authentication
 - Joi request validation
 - Global error handling
+- Task reminders and completion webhooks
+- Categories and tags
 
 ## Tech Stack
 
@@ -27,6 +29,7 @@ src/
     postgres.js
   controllers/
     authController.js
+    categoryController.js
     taskController.js
   middleware/
     errorHandler.js
@@ -34,17 +37,23 @@ src/
     protect.js
     validate.js
   models/
+    Category.js
     Task.js
     User.js
   routes/
     authRoutes.js
+    categoryRoutes.js
     taskRoutes.js
+  services/
+    reminderService.js
+    webhookService.js
   utils/
     AppError.js
     asyncHandler.js
     token.js
   validators/
     authValidators.js
+    categoryValidators.js
     taskValidators.js
   app.js
   index.js
@@ -104,6 +113,8 @@ PG_USER=postgres
 PG_PASSWORD=postgres
 PG_DATABASE=task_management
 MONGODB_URI=mongodb://localhost:27017/task_management
+REMINDER_WEBHOOK_URL=https://webhook.site/your-unique-url
+ANALYTICS_WEBHOOK_URL=https://webhook.site/your-unique-url
 ```
 
 ## Run the App
@@ -251,6 +262,8 @@ Request body:
   "title": "Finish assignment",
   "description": "Complete backend API",
   "dueDate": "2026-04-25T18:00:00.000Z",
+  "category": "6801a1234567890abcde5678",
+  "tags": ["backend", "urgent"],
   "status": "pending"
 }
 ```
@@ -265,6 +278,8 @@ Success response (`201`):
     "title": "Finish assignment",
     "description": "Complete backend API",
     "dueDate": "2026-04-25T18:00:00.000Z",
+    "category": "6801a1234567890abcde5678",
+    "tags": ["backend", "urgent"],
     "status": "pending",
     "userId": "1",
     "createdAt": "2026-04-18T10:00:00.000Z",
@@ -298,6 +313,8 @@ Success response (`200`):
       "title": "Finish assignment",
       "description": "Complete backend API",
       "dueDate": "2026-04-25T18:00:00.000Z",
+      "category": "6801a1234567890abcde5678",
+      "tags": ["backend", "urgent"],
       "status": "pending",
       "userId": "1",
       "createdAt": "2026-04-18T10:00:00.000Z",
@@ -322,6 +339,8 @@ Success response (`200`):
     "title": "Finish assignment",
     "description": "Complete backend API",
     "dueDate": "2026-04-25T18:00:00.000Z",
+    "category": "6801a1234567890abcde5678",
+    "tags": ["backend", "urgent"],
     "status": "pending",
     "userId": "1",
     "createdAt": "2026-04-18T10:00:00.000Z",
@@ -371,6 +390,8 @@ Success response (`200`):
     "title": "Finish assignment",
     "description": "Complete backend API",
     "dueDate": "2026-04-25T18:00:00.000Z",
+    "category": "6801a1234567890abcde5678",
+    "tags": ["backend", "urgent"],
     "status": "completed",
     "userId": "1",
     "createdAt": "2026-04-18T10:00:00.000Z",
@@ -420,6 +441,104 @@ Forbidden (`403`):
 }
 ```
 
+#### 9) Get Tasks With Filters
+
+- Method: `GET`
+- URL: `/api/tasks?category=<categoryId>&tags=backend,urgent`
+
+Both filters are optional and can be combined. `tags` matches any task containing at least one of the provided tags.
+
+### Categories (MongoDB)
+
+All category endpoints require:
+
+```http
+Authorization: Bearer <token>
+```
+
+#### 10) Create Category
+
+- Method: `POST`
+- URL: `/api/categories`
+
+Request body:
+
+```json
+{
+  "name": "Work"
+}
+```
+
+Success response (`201`):
+
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "6801a1234567890abcde9012",
+    "name": "Work",
+    "createdBy": "1",
+    "createdAt": "2026-04-18T10:00:00.000Z",
+    "updatedAt": "2026-04-18T10:00:00.000Z"
+  }
+}
+```
+
+#### 11) Get Categories
+
+- Method: `GET`
+- URL: `/api/categories`
+
+Success response (`200`):
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6801a1234567890abcde9012",
+      "name": "Work",
+      "createdBy": "1",
+      "createdAt": "2026-04-18T10:00:00.000Z",
+      "updatedAt": "2026-04-18T10:00:00.000Z"
+    }
+  ]
+}
+```
+
+#### 12) Update Category
+
+- Method: `PATCH`
+- URL: `/api/categories/:id`
+
+Request body:
+
+```json
+{
+  "name": "Personal"
+}
+```
+
+#### 13) Delete Category
+
+- Method: `DELETE`
+- URL: `/api/categories/:id`
+
+Success response (`200`):
+
+```json
+{
+  "success": true,
+  "message": "Category deleted successfully"
+}
+```
+
+### Reminder and Completion Webhooks
+
+- Reminder webhooks are sent in-memory about one hour before `dueDate` using `REMINDER_WEBHOOK_URL`.
+- Completion webhooks are sent when a task transitions to `completed` using `ANALYTICS_WEBHOOK_URL`.
+- Completion webhook retries happen after 1s, 2s, and 4s delays before logging a final failure.
+
 ### Global Error Response Format
 
 All errors use this format:
@@ -443,3 +562,5 @@ Possible status codes used:
 - No secrets are hardcoded.
 - JWT expiry is configurable via `JWT_EXPIRES_IN`.
 - Tasks are isolated per authenticated user.
+- Categories are user-owned and protected by the same JWT middleware.
+- Reminder scheduling is in-memory and resets when the process restarts.

@@ -6,6 +6,9 @@ const taskCreateSchema = Joi.object({
   }),
   description: Joi.string().allow(""),
   dueDate: Joi.date().iso(),
+  due_date: Joi.date().iso(),
+  category: Joi.alternatives().try(Joi.string().hex().length(24), Joi.valid(null), Joi.valid("")),
+  tags: Joi.array().items(Joi.string().trim().min(1)),
   status: Joi.string().valid("pending", "completed")
 });
 
@@ -13,6 +16,9 @@ const taskUpdateSchema = Joi.object({
   title: Joi.string().trim(),
   description: Joi.string().allow(""),
   dueDate: Joi.date().iso(),
+  due_date: Joi.date().iso(),
+  category: Joi.alternatives().try(Joi.string().hex().length(24), Joi.valid(null), Joi.valid("")),
+  tags: Joi.array().items(Joi.string().trim().min(1)),
   status: Joi.string().valid("pending", "completed")
 })
   .min(1)

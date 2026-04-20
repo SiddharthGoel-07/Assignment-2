@@ -15,6 +15,15 @@ const taskSchema = new mongoose.Schema(
     dueDate: {
       type: Date
     },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      default: null
+    },
+    tags: {
+      type: [String],
+      default: []
+    },
     status: {
       type: String,
       enum: ["pending", "completed"],

@@ -16,6 +16,11 @@ function errorHandler(err, _req, res, _next) {
     message = "Resource already exists";
   }
 
+  if (err.code === 11000) {
+    statusCode = 400;
+    message = "Resource already exists";
+  }
+
   if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
     statusCode = 401;
     message = "Unauthorized";
